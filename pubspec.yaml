@@ -1,0 +1,22 @@
+name: digi_vincent
+description: "Digi Vincent - Mini Project 4: talk with Vincent van Gogh, paint with AI, colorize in the cloud"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0          # Flutter 3.50+: Material widgets live in this package (Week 10)
+  http: any
+  speech_to_text: any          # speech -> text on the phone (Android speech recognizer)
+  shared_preferences: any      # remember the two server addresses
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

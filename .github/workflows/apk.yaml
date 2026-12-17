@@ -1,0 +1,57 @@
+name: Android APK
+
+# Builds the Android app on GitHub (no Android SDK needed on the laptop) and uploads
+# the APK: Actions -> Android APK -> latest run -> Artifacts -> digi-vincent-apk.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash   # = bash -eo pipefail: a failing flutter command fails the step despite `| tee`
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Prepare CI log folder
+        run: mkdir -p ci-logs && flutter --version | tee ci-logs/00-version.txt
+
+      - name: Generate the Android platform folder
+        run: flutter create --platforms=android --org com.digivincent --project-name digi_vincent . 2>&1 | tee ci-logs/01-create.txt
+
+      - name: Fetch packages
+        run: flutter pub get 2>&1 | tee ci-logs/02-pub-get.txt
+
+      - name: Microphone / network permissions, speech recognizer query, minSdk 24, plugin fixes
+        run: python3 tools/patch_android.py android 2>&1 | tee ci-logs/03-patch.txt
+
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee ci-logs/04-analyze.txt
+
+      - name: Tests
+        run: flutter test 2>&1 | tee ci-logs/05-test.txt
+
+      - name: Build release APK
+        run: flutter build apk --release 2>&1 | tee ci-logs/06-build-apk.txt
+
+      - name: Show failure details on the run page
+        if: failure()
+        run: python3 tools/ci_error_report.py ci-logs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digi-vincent-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
